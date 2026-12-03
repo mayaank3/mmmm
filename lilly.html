@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>360° Realistic Stargazer Lilies</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #000;
+      overflow: hidden;
+    }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    // Scene & Camera
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000000);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.0, 10.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    document.body.appendChild(renderer.domElement);
+
+    // Soft Bloom for glowing white fuzz
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.34,  // strength
+      0.6,   // radius
+      0.58   // threshold
+    );
+    composer.addPass(bloomPass);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.target.set(0, 0.3, 0);
+
+    // 360° Balanced Studio Lighting (so front AND back flowers look equally lush)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+
+    const lightFront = new THREE.DirectionalLight(0xfff0f6, 1.8);
+    lightFront.position.set(5, 6, 7);
+    scene.add(lightFront);
+
+    const lightBack = new THREE.DirectionalLight(0xffe8f2, 1.8);
+    lightBack.position.set(-5, 6, -7);
+    scene.add(lightBack);
+
+    const lightSide1 = new THREE.PointLight(0xff4d94, 1.1, 20);
+    lightSide1.position.set(6, -1, -4);
+    scene.add(lightSide1);
+
+    const lightSide2 = new THREE.PointLight(0xdbe8ff, 1.1, 20);
+    lightSide2.position.set(-6, 2, 4);
+    scene.add(lightSide2);
+
+    // Soft blurred glow sprite for edge fuzz
+    function createFuzzSprite() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0.0, 'rgba(255, 252, 255, 0.95)');
+      g.addColorStop(0.35, 'rgba(248, 240, 255, 0.4)');
+      g.addColorStop(0.7, 'rgba(235, 225, 255, 0.1)');
+      g.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // 1024x1024 Realistic Stargazer Lily Petal Texture + Bump Map
+    function createPetalTextures() {
+      const size = 1024;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const ctx = colorCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const bCtx = bumpCanvas.getContext('2d');
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, size, size);
+
+      // Rich magenta-pink base
+      const baseGrad = ctx.createLinearGradient(0, size, 0, 0);
+      baseGrad.addColorStop(0.0, '#6c9c16');
+      baseGrad.addColorStop(0.14, '#a6cb28');
+      baseGrad.addColorStop(0.27, '#d11258');
+      baseGrad.addColorStop(0.68, '#e61c6d');
+      baseGrad.addColorStop(0.92, '#c81157');
+      baseGrad.addColorStop(1.0, '#f06ba2');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Soft white botanical border on left & right margins
+      const leftRim = ctx.createLinearGradient(0, 0, 155, 0);
+      leftRim.addColorStop(0.0, 'rgba(255, 246, 252, 0.95)');
+      leftRim.addColorStop(0.45, 'rgba(255, 228, 244, 0.35)');
+      leftRim.addColorStop(1.0, 'rgba(255, 228, 244, 0.0)');
+      ctx.fillStyle = leftRim;
+      ctx.fillRect(0, 0, 155, size);
+
+      const rightRim = ctx.createLinearGradient(size, 0, size - 155, 0);
+      rightRim.addColorStop(0.0, 'rgba(255, 246, 252, 0.95)');
+      rightRim.addColorStop(0.45, 'rgba(255, 228, 244, 0.35)');
+      rightRim.addColorStop(1.0, 'rgba(255, 228, 244, 0.0)');
+      ctx.fillStyle = rightRim;
+      ctx.fillRect(size - 155, 0, 155, size);
+
+      // Yellow-green glowing throat
+      const throat = ctx.createRadialGradient(size / 2, size * 0.92, 18, size / 2, size * 0.72, 330);
+      throat.addColorStop(0.0, 'rgba(188, 228, 48, 0.98)');
+      throat.addColorStop(0.45, 'rgba(195, 222, 58, 0.45)');
+      throat.addColorStop(1.0, 'rgba(195, 222, 58, 0.0)');
+      ctx.fillStyle = throat;
+      ctx.fillRect(200, 350, 624, 674);
+
+      // Smooth organic veins
+      for (let i = -14; i <= 14; i++) {
+        ctx.strokeStyle = 'rgba(110, 0, 42, 0.14)';
+        ctx.lineWidth = i === 0 ? 7 : 3;
+        ctx.beginPath();
+        ctx.moveTo(size / 2 + i * 10, size);
+        ctx.bezierCurveTo(
+          size / 2 + i * 32, size * 0.65,
+          size / 2 + i * 36, size * 0.3,
+          size / 2 + i * 14, 0
+        );
+        ctx.stroke();
+
+        bCtx.strokeStyle = i === 0 ? '#bcbcbc' : '#969696';
+        bCtx.lineWidth = i === 0 ? 10 : 4;
+        bCtx.beginPath();
+        bCtx.moveTo(size / 2 + i * 10, size);
+        bCtx.bezierCurveTo(
+          size / 2 + i * 32, size * 0.65,
+          size / 2 + i * 36, size * 0.3,
+          size / 2 + i * 14, 0
+        );
+        bCtx.stroke();
+      }
+
+      // Soft dark-crimson Stargazer spots
+      for (let i = 0; i < 320; i++) {
+        const y = 140 + Math.random() * 720;
+        const t = y / size;
+        const spread = Math.sin(t * Math.PI) * 320;
+        const x = size / 2 + (Math.random() - 0.5) * 2 * spread;
+        const rx = 2.5 + Math.random() * 6.5;
+        const ry = rx * (1.2 + Math.random() * 0.8);
+
+        const spotGrad = ctx.createRadialGradient(x, y, 0, x, y, ry);
+        spotGrad.addColorStop(0.0, 'rgba(55, 0, 22, 0.84)');
+        spotGrad.addColorStop(0.6, 'rgba(80, 0, 32, 0.42)');
+        spotGrad.addColorStop(1.0, 'rgba(80, 0, 32, 0.0)');
+        ctx.fillStyle = spotGrad;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, (Math.random() - 0.5) * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        bCtx.fillStyle = '#c8c8c8';
+        bCtx.beginPath();
+        bCtx.arc(x, y, rx * 0.7, 0, Math.PI * 2);
+        bCtx.fill();
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      return { map, bumpMap };
+    }
+
+    const { map: petalMap, bumpMap: petalBump } = createPetalTextures();
+    const fuzzSprite = createFuzzSprite();
+
+    const petalMaterial = new THREE.MeshPhysicalMaterial({
+      map: petalMap,
+      bumpMap: petalBump,
+      bumpScale: 0.035,
+      roughness: 0.5,
+      metalness: 0.02,
+      sheen: 0.7,
+      sheenRoughness: 0.55,
+      sheenColor: new THREE.Color(0xffd6ec),
+      side: THREE.DoubleSide
+    });
+
+    const fuzzPointsMat = new THREE.PointsMaterial({
+      map: fuzzSprite,
+      color: 0xf6f2ff,
+      size: 0.22,
+      transparent: true,
+      opacity: 0.4,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const wispLineMat = new THREE.LineBasicMaterial({
+      color: 0xf4f6ff,
+      transparent: true,
+      opacity: 0.16,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    // Build a TRUE recurved Stargazer Lily petal:
+    // Comes forward out of throat (+Z), flares wide radially (+Y), and curls smoothly BACKWARD (-Z)
+    function createRecurvedPetal(length = 2.35, maxWidth = 1.05, recurveAngle = 2.35) {
+      const group = new THREE.Group();
+      const segU = 36;
+      const segV = 52;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const fuzzPositions = [];
+      const wispPositions = [];
+
+      // Integrate the smooth spine curve from base (v=0) to recurved tip (v=1)
+      const ds = length / segV;
+      const spineY = [0];
+      const spineZ = [0];
+      const spinePhi = [];
+
+      for (let j = 0; j <= segV; j++) {
+        const v = j / segV;
+        // Start angle ~22 deg from +Z (trumpet throat), smoothly bend to ~135 deg (curled backward!)
+        const phi = 0.38 + Math.pow(v, 1.15) * (recurveAngle - 0.38);
+        spinePhi.push(phi);
+        if (j > 0) {
+          const prevPhi = spinePhi[j - 1];
+          const midPhi = (prevPhi + phi) * 0.5;
+          spineY.push(spineY[j - 1] + Math.sin(midPhi) * ds);
+          spineZ.push(spineZ[j - 1] + Math.cos(midPhi) * ds);
+        }
+      }
+
+      for (let j = 0; j <= segV; j++) {
+        const v = j / segV;
+        const phi = spinePhi[j];
+
+        // Full, softly rounded botanical petal shape (no sharp needle tip)
+        const baseShape = Math.sin(Math.pow(v, 0.72) * Math.PI);
+        const widthProfile = Math.pow(Math.max(0, baseShape), 0.72) * maxWidth;
+
+        // Normal vector perpendicular to petal spine (for natural cupping & ruffled margins)
+        const ny = -Math.cos(phi);
+        const nz = Math.sin(phi);
+
+        for (let i = 0; i <= segU; i++) {
+          const u = i / segU;
+          const xNorm = (u - 0.5) * 2; // -1 to 1
+          const x = xNorm * (widthProfile * 0.5);
+
+          // Gentle midrib cup + soft organic edge ripple
+          const cup = (1 - xNorm * xNorm) * 0.16 * Math.sin(v * Math.PI);
+          const ripple = Math.sin(v * Math.PI * 5.0) * 0.035 * (xNorm * xNorm) * Math.sin(v * Math.PI);
+          const offsetN = cup + ripple;
+
+          const y = spineY[j] + ny * offsetN;
+          const z = spineZ[j] + nz * offsetN;
+
+          positions.push(x, y, z);
+          uvs.push(u, v);
+
+          // Velvety glowing edge fuzz
+          const nearEdge = Math.abs(xNorm) > 0.85 || v > 0.92;
+          if (nearEdge && v > 0.12 && Math.random() < 0.42) {
+            const dirX = xNorm === 0 ? (Math.random() - 0.5) : Math.sign(xNorm);
+            const spread = 0.04 + Math.random() * 0.15;
+            fuzzPositions.push(
+              x + dirX * spread + (Math.random() - 0.5) * 0.07,
+              y + (Math.random() - 0.5) * 0.07,
+              z + (Math.random() - 0.5) * 0.09
+            );
+          }
+
+          // Fine delicate glowing hairs along outer rim
+          if ((i === 0 || i === segU) && j % 2 === 0 && v > 0.15 && v < 0.95) {
+            const dirX = Math.sign(xNorm);
+            const len = 0.12 + Math.random() * 0.2;
+            wispPositions.push(
+              x, y, z,
+              x + dirX * len + (Math.random() - 0.5) * 0.07,
+              y + (Math.random() - 0.3) * 0.12,
+              z + (Math.random() - 0.5) * 0.12
+            );
+          }
+        }
+      }
+
+      for (let j = 0; j < segV; j++) {
+        for (let i = 0; i < segU; i++) {
+          const a = j * (segU + 1) + i;
+          const b = a + 1;
+          const c = a + (segU + 1);
+          const d = c + 1;
+          indices.push(a, b, d, a, d, c);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      group.add(new THREE.Mesh(geo, petalMaterial));
+
+      const fuzzGeo = new THREE.BufferGeometry();
+      fuzzGeo.setAttribute('position', new THREE.Float32BufferAttribute(fuzzPositions, 3));
+      group.add(new THREE.Points(fuzzGeo, fuzzPointsMat));
+
+      const wispGeo = new THREE.BufferGeometry();
+      wispGeo.setAttribute('position', new THREE.Float32BufferAttribute(wispPositions, 3));
+      group.add(new THREE.LineSegments(wispGeo, wispLineMat));
+
+      return group;
+    }
+
+    // Complete 3D Lily (faces local +Z)
+    function createLily(scale = 1) {
+      const flower = new THREE.Group();
+
+      // 3 inner petals + 3 outer petals (outer petals recurve slightly further back)
+      for (let i = 0; i < 6; i++) {
+        const isInner = i % 2 === 0;
+        const angle = (i / 6) * Math.PI * 2;
+        const petal = createRecurvedPetal(
+          isInner ? 2.35 : 2.2,
+          isInner ? 1.08 : 0.94,
+          isInner ? 2.25 : 2.55
+        );
+        const holder = new THREE.Group();
+        holder.rotation.z = angle;
+        // Slight radial offset so inner & outer petals layer cleanly without clipping
+        petal.position.z = isInner ? 0.04 : -0.02;
+        holder.add(petal);
+        flower.add(holder);
+      }
+
+      // 6 Curved Stamens + Pollen Anthers
+      const filamentMat = new THREE.MeshStandardMaterial({ color: 0xb7d941, roughness: 0.45 });
+      const antherMat = new THREE.MeshStandardMaterial({ color: 0x9c3d12, roughness: 0.85 });
+
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2 + 0.25;
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(Math.cos(angle) * 0.22, Math.sin(angle) * 0.22, 0.65),
+          new THREE.Vector3(Math.cos(angle) * 0.48, Math.sin(angle) * 0.48, 1.25)
+        ]);
+        flower.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.017, 8, false), filamentMat));
+
+        const anther = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.14, 6, 12), antherMat);
+        anther.position.set(Math.cos(angle) * 0.48, Math.sin(angle) * 0.48, 1.28);
+        anther.rotation.set(0.6, 0.4, angle);
+        flower.add(anther);
+      }
+
+      // Central Green Pistil
+      const pistilCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 0.05, 0.72),
+        new THREE.Vector3(0, 0.12, 1.45)
+      ]);
+      flower.add(new THREE.Mesh(
+        new THREE.TubeGeometry(pistilCurve, 16, 0.024, 8, false),
+        new THREE.MeshStandardMaterial({ color: 0x6ea628, roughness: 0.45 })
+      ));
+
+      const stigma = new THREE.Mesh(
+        new THREE.SphereGeometry(0.072, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0x4b7d1b, roughness: 0.5 })
+      );
+      stigma.position.set(0, 0.12, 1.47);
+      flower.add(stigma);
+
+      flower.scale.setScalar(scale);
+      return flower;
+    }
+
+    // Smooth Green Bud with Soft Fuzz
+    function createBud(colorHex = 0x76a828, scale = 1) {
+      const group = new THREE.Group();
+      const geo = new THREE.SphereGeometry(0.32, 24, 28);
+      geo.scale(0.8, 2.4, 0.8);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: colorHex,
+        roughness: 0.55,
+        sheen: 0.5,
+        sheenColor: new THREE.Color(0xd9f2a0)
+      });
+      group.add(new THREE.Mesh(geo, mat));
+
+      const pos = geo.attributes.position;
+      const fuzz = [];
+      for (let i = 0; i < pos.count; i += 2) {
+        if (Math.random() < 0.6) {
+          fuzz.push(pos.getX(i) * 1.15, pos.getY(i) * 1.03, pos.getZ(i) * 1.15);
+        }
+      }
+      const fGeo = new THREE.BufferGeometry();
+      fGeo.setAttribute('position', new THREE.Float32BufferAttribute(fuzz, 3));
+      group.add(new THREE.Points(fGeo, fuzzPointsMat));
+
+      group.scale.setScalar(scale);
+      return group;
+    }
+
+    // Curved Lily Leaf for 360° botanical fullness
+    const leafMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1b5219,
+      roughness: 0.5,
+      sheen: 0.35,
+      sheenColor: new THREE.Color(0x5ea844),
+      side: THREE.DoubleSide
+    });
+
+    function createLeaf(length = 2.0, width = 0.46) {
+      const segU = 12, segV = 24;
+      const pos = [], idx = [];
+      for (let j = 0; j <= segV; j++) {
+        const v = j / segV;
+        const w = Math.sin(Math.pow(v, 0.75) * Math.PI) * width;
+        const y = v * length * 0.65;
+        const z = Math.sin(v * Math.PI * 0.85) * length * 0.65;
+        const droop = Math.pow(v, 2.2) * 0.65;
+        for (let i = 0; i <= segU; i++) {
+          const xNorm = (i / segU - 0.5) * 2;
+          pos.push(xNorm * w * 0.5, y - droop, z);
+        }
+      }
+      for (let j = 0; j < segV; j++) {
+        for (let i = 0; i < segU; i++) {
+          const a = j * (segU + 1) + i;
+          idx.push(a, a + 1, a + segU + 2, a, a + segU + 2, a + segU + 1);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      return new THREE.Mesh(geo, leafMat);
+    }
+
+    // Assemble Full 360° 3D Bouquet
+    const bouquet = new THREE.Group();
+    scene.add(bouquet);
+
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x143d13, roughness: 0.7 });
+    function addStem(points) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      bouquet.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.058, 10, false), stemMat));
+    }
+
+    // 6 Lilies placed all around 360° (front, sides, AND back!)
+    const lilyConfigs = [
+      { angle: 0.15,  radius: 1.35, y:  1.15, scale: 0.96, tiltY:  0.45, roll: 0.2 },  // Front-right
+      { angle: 1.20,  radius: 1.40, y: -0.35, scale: 0.92, tiltY:  0.15, roll: 0.8 },  // Right
+      { angle: 2.25,  radius: 1.35, y:  1.45, scale: 0.94, tiltY:  0.65, roll: 1.4 },  // Back-right
+      { angle: 3.30,  radius: 1.35, y:  0.35, scale: 0.98, tiltY:  0.25, roll: 2.0 },  // Back
+      { angle: 4.35,  radius: 1.38, y: -0.75, scale: 0.90, tiltY: -0.10, roll: 2.6 },  // Back-left
+      { angle: 5.35,  radius: 1.35, y:  1.55, scale: 0.95, tiltY:  0.55, roll: 0.5 }   // Front-left
+    ];
+
+    lilyConfigs.forEach((cfg) => {
+      const lily = createLily(cfg.scale);
+      const px = Math.sin(cfg.angle) * cfg.radius;
+      const pz = Math.cos(cfg.angle) * cfg.radius;
+      lily.position.set(px, cfg.y, pz);
+
+      // Aim each flower smoothly outward from the bouquet center
+      lily.lookAt(
+        Math.sin(cfg.angle) * (cfg.radius + 3.5),
+        cfg.y + cfg.tiltY,
+        Math.cos(cfg.angle) * (cfg.radius + 3.5)
+      );
+      lily.rotateZ(cfg.roll);
+      bouquet.add(lily);
+
+      addStem([
+        new THREE.Vector3(px * 0.08, -3.7, pz * 0.08),
+        new THREE.Vector3(px * 0.45, cfg.y * 0.3 - 1.2, pz * 0.45),
+        new THREE.Vector3(px, cfg.y, pz)
+      ]);
+    });
+
+    // 3 Top & Side Buds distributed around 360°
+    const budConfigs = [
+      { angle: 0.7,  radius: 0.55, y: 2.85, color: 0x74a626, scale: 0.82, tilt: 0.25 },
+      { angle: 2.8,  radius: 0.60, y: 2.65, color: 0x74a626, scale: 0.78, tilt: 0.28 },
+      { angle: 4.9,  radius: 0.55, y: 2.95, color: 0x82b02e, scale: 0.75, tilt: 0.22 }
+    ];
+
+    budConfigs.forEach((b) => {
+      const bud = createBud(b.color, b.scale);
+      const px = Math.sin(b.angle) * b.radius;
+      const pz = Math.cos(b.angle) * b.radius;
+      bud.position.set(px, b.y, pz);
+      bud.rotation.set(Math.cos(b.angle) * b.tilt, 0, -Math.sin(b.angle) * b.tilt);
+      bouquet.add(bud);
+
+      addStem([
+        new THREE.Vector3(px * 0.1, -3.7, pz * 0.1),
+        new THREE.Vector3(px * 0.45, 0.2, pz * 0.45),
+        new THREE.Vector3(px, b.y - 0.4, pz)
+      ]);
+    });
+
+    // Green Lily Leaves around the lower stems (360°)
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2 + 0.3;
+      const leaf = createLeaf(1.8 + (i % 3) * 0.25, 0.44);
+      leaf.position.set(Math.sin(angle) * 0.28, -2.5 + (i % 4) * 0.55, Math.cos(angle) * 0.28);
+      leaf.rotation.y = angle;
+      bouquet.add(leaf);
+    }
+
+    // 3D Ethereal Silk Threads wrapping around the bouquet
+    const threadPositions = [];
+    for (let i = 0; i < 100; i++) {
+      const y = -2.0 + Math.random() * 4.8;
+      const a1 = Math.random() * Math.PI * 2;
+      const r = 1.6 + Math.random() * 1.1;
+      const a2 = a1 + Math.PI * (0.65 + Math.random() * 0.7);
+      threadPositions.push(
+        Math.sin(a1) * r, y, Math.cos(a1) * r,
+        Math.sin(a2) * r, y + (Math.random() - 0.5) * 0.18, Math.cos(a2) * r
+      );
+    }
+    const threadGeo = new THREE.BufferGeometry();
+    threadGeo.setAttribute('position', new THREE.Float32BufferAttribute(threadPositions, 3));
+    const threadMat = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.08,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    bouquet.add(new THREE.LineSegments(threadGeo, threadMat));
+
+    // Smooth 360° Slow Rotation
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      bouquet.rotation.y += 0.004;
+      bouquet.rotation.x = Math.sin(t * 0.45) * 0.03;
+      bouquet.position.y = Math.sin(t * 0.75) * 0.07;
+
+      controls.update();
+      composer.render();
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
